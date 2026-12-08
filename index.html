@@ -803,7 +803,41 @@ body.fever #board{box-shadow:0 0 0 2px var(--signal),0 0 0 4px #ffe2a8,0 0 0 5px
       }
     } catch (e) {}
   }
+  // 피버: 한 음 올리고(+2반음) 16비트로 몰아치기
+  function riser(t, dur) {
+    var ctx = actx; if (!ctx) return;
+    try {
+      var src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+      var f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 3;
+      f.frequency.setValueAtTime(500, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur);
+      var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + dur * 0.95); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.05);
+      src.connect(f); f.connect(g); g.connect(duckBus);
+      src.start(t); src.stop(t + dur + 0.08);
+    } catch (e) {}
+  }
+  function playFever(s, t) {
+    var b = s % 16, bar = (s / 16) | 0, i = bar % 8, ch = CH[CHORUS_CH[i]], up = Math.pow(2, 2 / 12), root = ch.r * up, k;
+    // 드럼: 매 박 킥 + 마디 끝 더블 킥, 16비트 하이햇, 4마디마다 스네어 롤
+    if (b % 4 === 0 || b === 14) kick(t);
+    if (b === 4 || b === 12) { noise(t, 0.14, 'bandpass', 1900, 0.28, musicBus); clap(t, 0.32); }
+    if (bar % 4 === 3 && b >= 8) noise(t, 0.07, 'bandpass', 1600 + b * 120, 0.08 + (b - 8) * 0.03, musicBus);
+    noise(t, b % 4 === 2 ? 0.16 : 0.025, 'highpass', b % 4 === 2 ? 7000 : 9500, b % 4 === 2 ? 0.17 : 0.07, b % 4 === 2 ? duckBus : musicBus);
+    if (bar % 2 === 0 && b === 0) riser(t, STEP * 32);
+    // 808: 8분마다 뿌리음↔옥타브 통통
+    var sub = root / 2;
+    while (sub > 66) sub /= 2;
+    while (sub < 42) sub *= 2;
+    if (b % 2 === 0) b808(t, sub * (b % 4 === 2 ? 2 : 1), STEP * 2 + 0.02, 0, 0.55);
+    // 코드 찌르기 (엇박마다)
+    if (b % 4 === 2 || b === 15) for (k = 0; k < 3; k++) osc(t, mf(ch.t[k] + 14), 0.1, 'square', 0.025, duckBus, 2800);
+    // 멜로디 (코러스, 한 음 위)
+    var mel = CHORUS_MEL[i];
+    for (k = 0; k < mel.length; k++) if (mel[k][0] === b) lead(t, mf(mel[k][1] + 2), mel[k][2] * STEP);
+    // 16분 아르페지오, 마디 따라 한 옥타브씩 오르내림
+    osc(t, mf(ch.t[b % 3] + 26 + (bar % 2 ? 12 : 0) * (b >= 8 ? 1 : 0)), 0.06, 'square', 0.022, duckBus, 4200);
+  }
   function playStep(s, t) {
+    if (feverActive) { playFever(s, t); return; }
     var b = s % 16, bar = (s / 16) | 0, sec = section(bar), name = sec[0], i = sec[1];
     var chName = name === 'chorus' ? CHORUS_CH[i] : name === 'build' ? BUILD_CH[i] : VERSE_CH[i];
     var ch = CH[chName], root = ch.r, k;
@@ -841,8 +875,8 @@ body.fever #board{box-shadow:0 0 0 2px var(--signal),0 0 0 4px #ffe2a8,0 0 0 5px
     // 멜로디
     var mel = name === 'verse' ? VERSE_MEL[i] : name === 'chorus' ? CHORUS_MEL[i] : null;
     if (mel) for (k = 0; k < mel.length; k++) if (mel[k][0] === b) lead(t, mf(mel[k][1]), mel[k][2] * STEP);
-    // 브레이크/피버 아르페지오
-    if ((name === 'break' || feverActive) && b % 2 === 1) osc(t, mf(ch.t[(b >> 1) % 3] + 24), 0.08, 'square', 0.02, duckBus, 3200);
+    // 브레이크 아르페지오
+    if (name === 'break' && b % 2 === 1) osc(t, mf(ch.t[(b >> 1) % 3] + 24), 0.08, 'square', 0.02, duckBus, 3200);
   }
   function schedule() {
     var ctx = actx;
