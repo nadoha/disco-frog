@@ -10,4 +10,6 @@
 - 게이지를 채우면 FEVER, 60초 챌린지 모드
 - 코인으로 개구리 모자·안경 꾸미기
 
+이펙트는 [pixelfx](https://github.com/patch-gg/pixelfx)(MIT)로 그렸어요: 블록 터짐, 미러볼 플라스마 폭발, 무지개 마나 버스트, PERFECT·GROOVE·FEVER 콤보 글자, 피버 때 미러볼 햇살, 클리어 폭죽·꽃가루. `fx/entry.js`를 esbuild로 묶은 게 `fx/pfx.min.js`예요.
+
 아이폰은 무음 스위치가 켜져 있으면 소리가 안 날 수 있어요.

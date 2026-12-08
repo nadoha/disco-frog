@@ -254,6 +254,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
 }
 #banner.gold{color:#fff6d6;text-shadow:0 0 20px #ffd166, 0 0 48px #ff3ea5, 0 4px 0 #a3103f}
 #banner.cyan{color:#eafdff;text-shadow:0 0 18px #22e5ff, 0 0 40px #a45bff, 0 4px 0 #2a2a8a}
+#fxc{position:absolute;left:0;top:0;z-index:26;pointer-events:none;image-rendering:pixelated;image-rendering:crisp-edges}
 #flash{
   position:absolute;inset:0;pointer-events:none;z-index:28;opacity:0;
   background:radial-gradient(circle at 50% 42%, rgba(255,240,200,.9), rgba(255,62,165,.35) 45%, rgba(0,0,0,0) 72%);
@@ -394,7 +395,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
           <line x1="168" y1="3.2" x2="158" y2="-14"/><line x1="180" y1="0" x2="180" y2="-20"/>
           <line x1="192" y1="3.2" x2="202" y2="-14"/><line x1="200.8" y1="12" x2="218.1" y2="2"/>
         </g>
-        <circle cx="180" cy="24" r="17" fill="url(#ballG)"/>
+        <circle id="ball" cx="180" cy="24" r="17" fill="url(#ballG)"/>
         <g clip-path="url(#ballClip)" fill="none" stroke="#0d1430" stroke-width=".8" opacity=".38">
           <ellipse cx="180" cy="24" rx="17" ry="6"/><ellipse cx="180" cy="24" rx="17" ry="12"/>
           <ellipse cx="180" cy="24" rx="6" ry="17"/><ellipse cx="180" cy="24" rx="12" ry="17"/>
@@ -458,6 +459,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     <button class="mini" id="quitBtn" type="button" hidden>나가기</button>
   </div>
 
+  <canvas id="fxc" aria-hidden="true"></canvas>
   <div id="banner"></div>
   <div id="flash"></div>
 
@@ -480,6 +482,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
   <div class="ov" id="closetOv" hidden><div class="card" id="closetCard"></div></div>
 </div>
 
+<script src="fx/pfx.min.js"></script>
 <script>
 (function () {
   'use strict';
@@ -847,6 +850,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     // 무대가 아주 넓적하면 개구리 머리가 잘리지 않게 전체를 보여줌
     var art = stage.querySelector('.art');
     art.setAttribute('preserveAspectRatio', stage.clientWidth / Math.max(1, stage.clientHeight) > 2.4 ? 'xMidYMid meet' : 'xMidYMid slice');
+    fxResize();
     var top = stage.offsetTop + stage.offsetHeight + 6;
     var bottom = app.clientHeight - foot.offsetTop + 4;
     for (var i = 0; i < OVS.length; i++) {
@@ -1173,9 +1177,15 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     }
 
     // 이펙트
-    var colLight = color >= 0 ? COLORS[color].light : '#ffffff';
-    burst(cx, cy, colLight, 1);
-    for (q = 0; q < bombAt.length; q++) { var bp = cellXY(bombAt[q]); burst(bp.x, bp.y, '#ffd166', 2.6); }
+    var center = boardPt(cx, cy), ramp = color >= 0 ? RAMP[color] : CANDY;
+    if (FX) {
+      playFx(FX.collectBurst, center, 30, { palette: onBeat ? RAMP[1] : ramp, light: onBeat ? 1.4 : 1 });
+      if (k >= 10) playFx(FX.manaBurst, center, 28, {});
+      else if (k >= 6) playFx(FX.critHit, center, 26, { palette: GOLD8 });
+      for (q = 0; q < bombAt.length && q < 2; q++) { var bp = cellXY(bombAt[q]); playFx(FX.plasma, boardPt(bp.x, bp.y), 0, {}); }
+      if (rainbowFired) playFx(FX.firework, elPt(stage, 0.5, 0.42), 13, {});
+      if (spawn) { var sp = cellXY(last); playFx(FX.collectBurst, boardPt(sp.x, sp.y), 30, { palette: spawn === 'rainbow' ? CANDY : GOLD8, light: 1.3 }); }
+    }
     var tags = [];
     if (mult > 1) tags.push('x' + mult);
     if (onBeat) tags.push(groove >= 3 ? 'GROOVE ' + groove : 'ON BEAT');
@@ -1186,11 +1196,10 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     if (rainbowFired) { sndRainbow(); flash(); }
     vibrate(bombs || rainbowFired ? [20, 20, 30] : k >= 6 ? 26 : 12);
 
-    if (k >= 10) { showBanner('RAINBOW!', 'cyan'); hopAt = performance.now(); shake(); }
-    else if (k >= 6) { showBanner('PERFECT!', ''); hopAt = performance.now(); shake(); }
-    else if (bombs) { showBanner('BOOM!', 'gold'); shake(); }
-    else if (onBeat && groove === 3) showBanner('GROOVE!', 'cyan');
-    else if (onBeat && groove > 3 && groove % 5 === 0) showBanner('GROOVE x' + groove, 'cyan');
+    if (k >= 10) { comboFx('RAINBOW', k, RAMP[4]); hopAt = performance.now(); shake(); }
+    else if (k >= 6) { comboFx('PERFECT', k, GOLD8); hopAt = performance.now(); shake(); }
+    else if (bombs) { comboFx('BOOM', bombs, RAMP[0]); shake(); }
+    else if (onBeat && groove >= 3) comboFx('GROOVE', groove, RAMP[1]);
 
     if (!feverActive) {
       feverGauge = Math.min(FEVER_MAX, feverGauge + k * 2.4 + (k >= 6 ? 6 : 0) + (onBeat ? 2 : 0) + extras * 0.6);
@@ -1216,16 +1225,6 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
   }
 
   /* ================= 이펙트 ================= */
-  function burst(x, y, color, scale) {
-    var ring = document.createElement('div');
-    ring.className = 'ring';
-    var size = Math.max(30, S * 1.05) * (scale || 1);
-    ring.style.width = size + 'px'; ring.style.height = size + 'px';
-    ring.style.borderColor = color; ring.style.boxShadow = '0 0 22px ' + color;
-    ring.style.left = x + 'px'; ring.style.top = y + 'px';
-    board.appendChild(ring);
-    setTimeout(function () { ring.remove(); }, 520);
-  }
   function floatPoints(x, y, pts, tags, color) {
     var el = document.createElement('div');
     el.className = 'pts';
@@ -1251,6 +1250,66 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
   function showGroove() {
     if (groove >= 2) { grooveTxt.textContent = 'GROOVE x' + groove; grooveTxt.classList.add('show'); }
     else grooveTxt.classList.remove('show');
+  }
+
+  /* ================= 픽셀 이펙트 (pixelfx, MIT) ================= */
+  var PX = 2, fxCanvas = $('fxc'), fxCtx = fxCanvas.getContext('2d'), fxFrame = null, fxImg = null;
+  var fxList = [], fxLast = 0, fxDirty = false, feverSun = null, comboFxNow = null;
+  var FX = window.PFX ? window.PFX.fx : null;
+  var RAMP = [
+    ['#1a0516', '#3d0a33', '#701560', '#b0228f', '#f53cd1', '#ff86e6', '#ffd2f6', '#ffffff'],
+    ['#03141c', '#06303f', '#0a5a70', '#0d8fb0', '#16d9f7', '#7cecff', '#c9f8ff', '#ffffff'],
+    ['#1c1203', '#3f2a05', '#7a5208', '#c08a0c', '#ffd12e', '#ffe57a', '#fff5c4', '#ffffff'],
+    ['#071a04', '#123d0a', '#1f7012', '#35b01f', '#6dff4a', '#a8ff8f', '#e0ffd4', '#ffffff'],
+    ['#0f0524', '#250c4d', '#421a85', '#6a2fc0', '#a45bff', '#c79bff', '#e8d8ff', '#ffffff']
+  ];
+  var GOLD8 = ['#2a1405', '#5c3008', '#9a5a0e', '#d48e18', '#f5b92c', '#ffde5e', '#fff4bc', '#ffffff'];
+  var CANDY = ['#ff4a5a', '#ff9a2a', '#ffe03c', '#5ad84a', '#3cc8ff', '#7a6cff', '#f53cd1'];
+  function fxResize() {
+    if (!FX) return;
+    var w = Math.ceil(app.clientWidth / PX), h = Math.ceil(app.clientHeight / PX);
+    if (fxFrame && fxFrame.w === w && fxFrame.h === h) return;
+    fxCanvas.width = w; fxCanvas.height = h;
+    fxCanvas.style.width = w * PX + 'px'; fxCanvas.style.height = h * PX + 'px';
+    fxFrame = PFX.createFrame(w, h);
+    fxImg = fxCtx.createImageData(w, h);
+  }
+  function appRect() { return app.getBoundingClientRect(); }
+  function boardPt(x, y) { var a = appRect(), b = board.getBoundingClientRect(); return { x: Math.round((b.left - a.left + x) / PX), y: Math.round((b.top - a.top + y) / PX) }; }
+  function elPt(el, fx, fy) { var a = appRect(), r = el.getBoundingClientRect(); return { x: Math.round((r.left - a.left + r.width * fx) / PX), y: Math.round((r.top - a.top + r.height * fy) / PX) }; }
+  function playFx(mod, pt, dy, opts) {
+    if (!FX || !fxFrame || !mod) return null;
+    var o = opts || {};
+    o.x = pt.x; o.y = pt.y + (dy || 0);
+    if (o.seed == null) o.seed = (Math.random() * 1e6) | 0;
+    var f = PFX.createFx(mod, o);
+    fxList.push(f);
+    if (fxList.length > 24) fxList.shift();
+    return f;
+  }
+  function comboFx(label, count, pal) {
+    if (!FX) return;
+    if (comboFxNow) comboFxNow.stop();
+    comboFxNow = playFx(FX.combo, boardPt(board.clientWidth / 2, board.clientHeight * 0.42), 0, { label: label, count: count, palette: pal });
+  }
+  function fxTick(now) {
+    var dt = Math.min(0.05, Math.max(0, (now - fxLast) / 1000));
+    fxLast = now;
+    if (!fxFrame) return;
+    if (!fxList.length) {
+      if (fxDirty) { fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height); fxDirty = false; }
+      return;
+    }
+    PFX.clearFrame(fxFrame);
+    for (var i = fxList.length - 1; i >= 0; i--) {
+      var f = fxList[i];
+      f.update(dt);
+      if (f.done()) { fxList.splice(i, 1); if (f === comboFxNow) comboFxNow = null; }
+    }
+    for (var j = 0; j < fxList.length; j++) fxList[j].draw(fxFrame);
+    PFX.composite(fxFrame, fxImg.data, null);
+    fxCtx.putImageData(fxImg, 0, 0);
+    fxDirty = true;
   }
 
   /* ================= HUD ================= */
@@ -1360,7 +1419,12 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     rebuildBoard(true);
     clearSel();
     flash();
-    showBanner('FEVER TIME!', 'gold');
+    comboFx('FEVER', 2, GOLD8);
+    if (FX) {
+      playFx(FX.firework, elPt(stage, 0.5, 0.42), 13, {});
+      if (feverSun) feverSun.stop();
+      feverSun = playFx(FX.sunburst, elPt($('ball'), 0.5, 0.5), 0, { light: 0.8 });
+    }
     sndFever();
     vibrate([18, 30, 18]);
     updateFeverBar();
@@ -1369,6 +1433,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     if (!feverActive) return;
     feverActive = false;
     feverGauge = 0;
+    if (feverSun) { feverSun.stop(); feverSun = null; }
     document.body.classList.remove('fever');
     if (rebuild) { rebuildBoard(true); clearSel(); }
     updateFeverBar();
@@ -1466,7 +1531,13 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
         '<div class="row"><button class="btn2" data-act="intro:' + i + '">다시</button><button class="btn2" data-act="map">목록</button></div>';
       sndWin();
       hopAt = performance.now();
+      if (FX) {
+        playFx(FX.confetti, elPt(stage, 0.5, 1), -2, {});
+        playFx(FX.firework, elPt(stage, 0.3, 0.4), 13, {});
+        setTimeout(function () { playFx(FX.firework, elPt(stage, 0.72, 0.35), 13, { palette: RAMP[1].slice(1) }); }, 450);
+      }
     } else {
+      if (FX) playFx(FX.poof, elPt(frogEl, 0.5, 0.55), 17, {});
       var miss = [];
       for (var g = 0; g < level.g.length; g++) {
         var lf = goalLeft(level.g[g]);
@@ -1499,6 +1570,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
       '<div class="row"><button class="btn2" data-act="home">처음으로</button><button class="btn2" data-act="closet">옷장</button></div>';
     showOv('overOv');
     sndOver();
+    if (FX && isNew) { playFx(FX.confetti, elPt(stage, 0.5, 1), -2, {}); playFx(FX.firework, elPt(stage, 0.5, 0.4), 13, {}); }
     updateHud();
   }
 
@@ -1587,6 +1659,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
       save.coins -= it.price;
       save.owned[id] = 1;
       sndWin();
+      if (FX) playFx(FX.confetti, elPt(stage, 0.5, 1), -2, {});
     } else sndChain(4);
     save[it.slot] = id;
     persist();
@@ -1626,6 +1699,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     armR.style.transform = 'rotate(' + (-al).toFixed(1) + 'deg)';
 
     if (running && !dragging && !hintTiles.length && now - lastActionAt > 6000) showHint();
+    fxTick(now);
     requestAnimationFrame(frame);
   }
 
