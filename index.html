@@ -378,7 +378,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
   /* ================= 상수 ================= */
   var N = 6;
   var ROUND_MS = 60000, FEVER_MS = 10000, FEVER_MAX = 100, FEVER_MOVES = 3;
-  var BPM = 116, BEAT = 60000 / BPM, BEAT_WIN = 125;
+  var BPM = 122, BEAT = 60000 / BPM, BEAT_WIN = 125;
   var SAVE_KEY = 'disco_frog_save_v1';
 
   var COLORS = [
@@ -466,7 +466,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
 
   /* ================= 사운드 ================= */
   var AC = window.AudioContext || window.webkitAudioContext;
-  var actx = null, audioBroken = false, master, musicBus, sfxBus, leadBus, noiseBuf;
+  var actx = null, audioBroken = false, master, musicBus, sfxBus, leadBus, duckBus, noiseBuf, driveCurve;
   var STEP = BEAT / 4 / 1000, musicT0 = 0, musicStep = 0, schedTimer = 0;
 
   function audioCtx() {
@@ -476,14 +476,20 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     try {
       actx = new AC();
-      master = actx.createGain(); master.gain.value = 0.9; master.connect(actx.destination);
+      var comp = actx.createDynamicsCompressor();
+      comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 6; comp.attack.value = 0.003; comp.release.value = 0.12;
+      comp.connect(actx.destination);
+      master = actx.createGain(); master.gain.value = 0.9; master.connect(comp);
       musicBus = actx.createGain(); musicBus.gain.value = save.music ? 0.55 : 0; musicBus.connect(master);
       sfxBus = actx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
-      leadBus = actx.createGain(); leadBus.gain.value = 1; leadBus.connect(musicBus);
+      duckBus = actx.createGain(); duckBus.gain.value = 1; duckBus.connect(musicBus);
+      leadBus = actx.createGain(); leadBus.gain.value = 1; leadBus.connect(duckBus);
+      driveCurve = new Float32Array(1024);
+      for (var dc = 0; dc < 1024; dc++) { var xx = dc / 511.5 - 1; driveCurve[dc] = Math.tanh(xx * 3) / Math.tanh(3); }
       var dl = actx.createDelay(1); dl.delayTime.value = BEAT * 0.75 / 1000;
       var fb = actx.createGain(); fb.gain.value = 0.28;
       var wet = actx.createGain(); wet.gain.value = 0.22;
-      leadBus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(musicBus);
+      leadBus.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(duckBus);
       noiseBuf = actx.createBuffer(1, actx.sampleRate, actx.sampleRate);
       var d = noiseBuf.getChannelData(0);
       for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -534,12 +540,38 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     try {
       var o = ctx.createOscillator(), g = ctx.createGain();
       o.type = 'sine';
-      o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + 0.12);
-      g.gain.setValueAtTime(0.85, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
-      o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 0.26);
+      o.frequency.setValueAtTime(175, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.09);
+      g.gain.setValueAtTime(1.0, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+      o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 0.38);
+      noise(t, 0.012, 'highpass', 3000, 0.25, musicBus);
+      // 사이드체인: 킥이 칠 때 나머지가 쑥 빠졌다 올라옴
+      duckBus.gain.setValueAtTime(0.45, t);
+      duckBus.gain.setTargetAtTime(1, t + 0.02, 0.07);
     } catch (e) {}
   }
-  /* ----- 노래: 116BPM 디스코 (A단조), 24마디 반복 ----- */
+  // 808: 사인 + 드라이브(폰 스피커에서도 들리게 배음) + 슬라이드
+  function b808(t, f, dur, glide, vol) {
+    var ctx = actx; if (!ctx) return;
+    try {
+      var o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), ws = ctx.createWaveShaper(), lp = ctx.createBiquadFilter(), g2 = ctx.createGain();
+      o.type = 'sine'; o2.type = 'triangle';
+      o.frequency.setValueAtTime(f * 1.5, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.03);
+      o2.frequency.setValueAtTime(f * 2, t);
+      if (glide) { o.frequency.setValueAtTime(f, t + dur * 0.35); o.frequency.exponentialRampToValueAtTime(glide, t + dur * 0.8); o2.frequency.setValueAtTime(f * 2, t + dur * 0.35); o2.frequency.exponentialRampToValueAtTime(glide * 2, t + dur * 0.8); }
+      g2.gain.value = 0.25;
+      ws.curve = driveCurve; lp.type = 'lowpass'; lp.frequency.value = 1400;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.5, t + 0.006);
+      g.gain.setValueAtTime((vol || 0.5) * 0.85, t + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(ws); o2.connect(g2); g2.connect(ws); ws.connect(lp); lp.connect(g); g.connect(musicBus);
+      o.start(t); o2.start(t); o.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function clap(t, vol) {
+    for (var i = 0; i < 3; i++) noise(t + i * 0.011, i < 2 ? 0.02 : 0.16, 'bandpass', 1300, vol, duckBus || musicBus);
+  }
+  /* ----- 노래: 122BPM 디스코 + 808 (A단조), 24마디 반복 ----- */
   function mf(m) { return 440 * Math.pow(2, (m - 69) / 12); }
   var CH = {
     Am: { r: 110, t: [57, 60, 64] }, F: { r: 87.31, t: [57, 60, 65] }, C: { r: 130.81, t: [55, 60, 64] },
@@ -569,6 +601,12 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     [[0, 76, 2], [2, 79, 2], [4, 83, 4], [8, 81, 2], [10, 79, 2], [12, 76, 4]],
     [[0, 76, 4], [4, 72, 4], [8, 69, 8]]
   ];
+  // 808 패턴 [16분음표 위치, 길이(16분), 옥타브배수, 슬라이드배수]
+  var P808 = {
+    verse: [[0, 3, 1], [3, 3, 1], [6, 3, 1], [10, 2, 1], [12, 2, 1], [14, 2, 2, 0.5]],
+    chorus: [[0, 3, 1], [3, 2, 1], [6, 2, 1], [8, 2, 1], [10, 1, 2], [11, 3, 1], [14, 2, 2, 0.5]],
+    build: [[0, 4, 1], [4, 4, 1], [8, 4, 1], [12, 4, 1]]
+  };
   function section(bar) {
     var b = bar % 24;
     if (feverActive) return ['chorus', b % 8];
@@ -601,7 +639,7 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
       g.gain.linearRampToValueAtTime(vol, t + 0.2);
       g.gain.setValueAtTime(vol, t + dur * 0.7);
       g.gain.linearRampToValueAtTime(0.0001, t + dur);
-      g.connect(musicBus);
+      g.connect(duckBus);
       for (var i = 0; i < notes.length; i++) {
         var o = ctx.createOscillator();
         o.type = 'triangle'; o.frequency.setValueAtTime(mf(notes[i] + 12), t);
@@ -615,25 +653,40 @@ body.fever #board{border-color:rgba(255,209,102,.55);box-shadow:0 16px 40px rgba
     var ch = CH[chName], root = ch.r, k;
     var barDur = STEP * 16;
     // 드럼
-    if (name !== 'break' && b % 4 === 0) kick(t);
+    if (name !== 'break' && !(name === 'build' && i === 3 && b >= 12) && b % 4 === 0) kick(t);
     if (name === 'build') {
-      var roll = i < 2 ? b % 4 === 0 : i < 3 ? b % 2 === 0 : true;
-      if (roll) noise(t, 0.08, 'bandpass', 1800, 0.1 + 0.05 * i, musicBus);
-    } else if (b === 4 || b === 12) noise(t, 0.14, 'bandpass', 1500, name === 'break' ? 0.15 : 0.32, musicBus);
-    if (b % 4 === 2) noise(t, 0.08, 'highpass', 7000, name === 'break' ? 0.08 : 0.16, musicBus);
-    else if (b % 2 === 1 && name !== 'break') noise(t, 0.03, 'highpass', 9000, 0.05, musicBus);
-    // 베이스 (옥타브 통통)
-    if (name === 'break') { if (b === 0) osc(t, root, barDur * 0.9, 'sawtooth', 0.08, musicBus, 400); }
-    else if (b % 2 === 0) osc(t, b % 4 === 2 ? root * 2 : root, 0.13, 'sawtooth', 0.11, musicBus, 650);
+      var roll = i < 2 ? b % 4 === 0 : i < 3 ? b % 2 === 0 : b < 12;
+      if (roll) noise(t, 0.08, 'bandpass', 1800 + i * 300 + b * 40, 0.1 + 0.06 * i, musicBus);
+    } else if (b === 4 || b === 12) {
+      noise(t, 0.14, 'bandpass', 1700, name === 'break' ? 0.12 : 0.26, musicBus);
+      if (name !== 'break') clap(t, 0.3);
+    }
+    if (b % 4 === 2) noise(t, name === 'chorus' ? 0.2 : 0.1, 'highpass', 7000, name === 'break' ? 0.08 : 0.17, duckBus);
+    else if (b % 2 === 1 && name !== 'break') noise(t, 0.03, 'highpass', 9000, 0.06, musicBus);
+    if (name === 'chorus' && (b === 7 || b === 15)) noise(t, 0.04, 'highpass', 9000, 0.07, musicBus);
+    // 808 베이스 (빌드업은 반음씩 올라가고, 브레이크 첫 박은 길게 떨어짐)
+    var sub = root / 2;
+    while (sub > 62) sub /= 2;
+    while (sub < 40) sub *= 2;
+    if (name === 'break') { if (b === 0) b808(t, sub * 2, barDur * 0.9, sub, 0.5); }
+    else {
+      var pat = P808[name] || P808.verse;
+      for (k = 0; k < pat.length; k++) if (pat[k][0] === b) {
+        var bf = sub * pat[k][2] * (name === 'build' ? Math.pow(2, (i * 4 + (b >> 2)) / 24) : 1);
+        if (!(name === 'build' && i === 3 && b >= 12)) b808(t, bf, pat[k][1] * STEP + 0.03, pat[k][3] ? bf * pat[k][3] : 0, 0.55);
+      }
+    }
+    // 펑키 옥타브 베이스 (808 위에 얇게)
+    if (name !== 'break' && name !== 'build' && b % 2 === 0) osc(t, b % 4 === 2 ? root * 2 : root, 0.1, 'sawtooth', 0.06, duckBus, 900);
     // 코드
     if (name === 'chorus') {
-      if (b % 4 === 2) for (k = 0; k < 3; k++) osc(t, mf(ch.t[k] + 12), 0.12, 'square', 0.02, musicBus, 2400);
+      if (b % 4 === 2) for (k = 0; k < 3; k++) osc(t, mf(ch.t[k] + 12), 0.12, 'square', 0.025, duckBus, 2400);
     } else if (b === 0) pad(t, ch.t, barDur, name === 'break' ? 0.03 : 0.018);
     // 멜로디
     var mel = name === 'verse' ? VERSE_MEL[i] : name === 'chorus' ? CHORUS_MEL[i] : null;
     if (mel) for (k = 0; k < mel.length; k++) if (mel[k][0] === b) lead(t, mf(mel[k][1]), mel[k][2] * STEP);
     // 브레이크/피버 아르페지오
-    if ((name === 'break' || feverActive) && b % 2 === 1) osc(t, mf(ch.t[(b >> 1) % 3] + 24), 0.08, 'square', 0.02, musicBus, 3200);
+    if ((name === 'break' || feverActive) && b % 2 === 1) osc(t, mf(ch.t[(b >> 1) % 3] + 24), 0.08, 'square', 0.02, duckBus, 3200);
   }
   function schedule() {
     var ctx = actx;
