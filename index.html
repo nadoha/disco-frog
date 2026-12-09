@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<meta name="theme-color" content="#120827">
+<meta name="theme-color" content="#22140e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>디스코 개구리</title>
 <meta name="claude:search" content="디스코 개구리는 같은 색 블록을 한 붓으로 이어 터뜨리는 픽셀 아트 퍼즐 게임이에요. 무대 위 꼬마 개구리가 노래 박자에 맞춰 춤추고, 박자에 맞춰 손을 떼면 보너스를 받아요. 스테이지 지도, 60초 도전, 모자와 안경을 고르는 옷장이 있어요. 매치 퍼즐, 리듬 게임 느낌의 레트로 픽셀 게임이에요.">
@@ -279,6 +279,47 @@ body.urgent #board::before{border-image-source:var(--frameR)}
 .item.eq{border-image-source:var(--wellG)}
 .item.eq .pr{color:var(--lime)}
 .item.poor{opacity:.5}
+
+/* 팔레트: 밤 연못 + 70년대 디스코 (크림 창, 겨자·주황·청록) / 글씨 테두리는 버튼·큰 숫자에만 */
+:root{--out:#1f1216;--ink:#3a2216;--dim:#8a6a48;--gold:#ffc23c;--pink:#ff8a3d;--cyan:#4fe0c8;--lime:#38bfa8}
+body{background-color:#22140e}
+.chip{gap:2px;padding:0;justify-content:center}
+.chip .lab{display:none}
+.chip b{color:var(--ink);text-shadow:none;margin:0}
+.chip b.hot{color:#d9361b}
+.stage{background:#08110f}
+.fever-fill{background:repeating-linear-gradient(90deg,#ff8a3d 0 9px,#ffb07a 9px 12px)}
+.feverbar.active .fever-fill{background:repeating-linear-gradient(90deg,#ffc23c 0 9px,#fff0b8 9px 12px)}
+.goal span{color:var(--ink);text-shadow:none}
+.goal.done span{color:#1f8f80}
+#board{background-color:#281810}
+#cnt{color:var(--ink);text-shadow:none}
+#cnt.hot{color:#d9581b}
+#cnt.rbw{color:#1f8f80}
+.tip{color:#c9b28a}
+#banner{text-shadow:var(--o3),0 9px 0 var(--out),0 6px 0 #d9581b}
+#banner.gold{color:#ffe08a;text-shadow:var(--o3),0 9px 0 var(--out),0 6px 0 #a86a00}
+#banner.cyan{color:#c8fff2;text-shadow:var(--o3),0 9px 0 var(--out),0 6px 0 #1f8f80}
+.ov{background:rgba(20,10,6,.45)}
+.card{color:var(--ink);box-shadow:0 6px 0 rgba(10,5,3,.55)}
+.lvtag{color:#b5541c;text-shadow:none}
+.sub{color:var(--dim)}
+.glist li{color:var(--ink)}
+.moves{color:var(--dim)}
+.moves b{color:var(--ink);text-shadow:none}
+.tipline{color:#5a3a26}
+.totst{color:var(--ink);text-shadow:none}
+.finalLab{color:var(--dim)}
+.detail{color:var(--dim)}
+.detail b{color:#d9581b;text-shadow:none}
+.coins{color:var(--ink);text-shadow:none}
+.item{color:var(--ink)}
+.item .pr{color:#b5541c}
+.item.eq .pr{color:#1f8f80}
+.item img{background:#1c3630}
+.logo{margin:4px 0 14px}
+.logo .l1{color:#ff8a3d;text-shadow:var(--o3),0 9px 0 var(--out),0 6px 0 #9a3a0c;transform:translateX(-18px)}
+.logo .l2{color:#5fd6be;text-shadow:var(--o3),0 9px 0 var(--out),0 6px 0 #0e4f47;transform:translateX(18px)}
 </style>
 </head>
 <body>
@@ -312,7 +353,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
   </div>
 
   <div class="foot" id="foot">
-    <div class="tip" id="tip">박자에 맞춰 손을 떼면 <b>ON BEAT</b> 보너스!</div>
+    <div class="tip" id="tip"></div>
     <button class="pb sq" id="musicBtn" type="button" aria-label="음악"><span><i class="ico"></i></span></button>
     <button class="pb sq" id="quitBtn" type="button" aria-label="나가기" hidden><span><i class="ico"></i></span></button>
   </div>
@@ -323,8 +364,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
 
   <div class="ov" id="homeOv">
     <div class="card">
-      <div class="logo"><span class="l1">디스코</span><span class="l2">개구리</span><small>DISCO FROG</small></div>
-      <p class="sub">같은 색을 <b>한 붓</b>으로 이어 터뜨려요<br>박자에 맞춰 떼면 <b>ON BEAT</b> 보너스!</p>
+      <div class="logo"><span class="l1">디스코</span><span class="l2">개구리</span></div>
       <div class="btns">
         <button class="pb green" data-act="map"><span>스테이지</span></button>
         <div class="row">
@@ -354,11 +394,11 @@ body.urgent #board::before{border-image-source:var(--frameR)}
   var SAVE_KEY = 'disco_frog_save_v1';
 
   var COLORS = [
-    { base: '#ff2f92', light: '#ffa6d4', glow: 'rgba(255,47,146,.62)', name: '핑크' },
-    { base: '#16d9f7', light: '#a9f3ff', glow: 'rgba(22,217,247,.55)', name: '하늘' },
-    { base: '#ffd12e', light: '#fff2ab', glow: 'rgba(255,209,46,.50)', name: '노랑' },
-    { base: '#6dff4a', light: '#d0ffc0', glow: 'rgba(109,255,74,.50)', name: '초록' },
-    { base: '#a45bff', light: '#ddc4ff', glow: 'rgba(164,91,255,.62)', name: '보라' }
+    { base: '#f2604a', light: '#ffb4a2', glow: 'rgba(242,96,74,.55)', name: '빨강' },
+    { base: '#2fb8c4', light: '#a8eef0', glow: 'rgba(47,184,196,.55)', name: '청록' },
+    { base: '#f5b82a', light: '#ffe49a', glow: 'rgba(245,184,42,.50)', name: '노랑' },
+    { base: '#6cc23a', light: '#c4f0a0', glow: 'rgba(108,194,58,.50)', name: '초록' },
+    { base: '#9a5ab8', light: '#dcc0ec', glow: 'rgba(154,90,184,.55)', name: '보라' }
   ];
 
   function pat(rows) { return rows.join(''); }
@@ -1264,16 +1304,16 @@ body.urgent #board::before{border-image-source:var(--frameR)}
       feverBar.classList.add('active');
       if (mode === 'stage') {
         feverFill.style.width = (feverMoves / FEVER_MOVES * 100) + '%';
-        feverTxt.textContent = 'FEVER! 2배 점수 · 남은 ' + Math.max(0, feverMoves) + '번';
+        feverTxt.textContent = 'FEVER ×2';
       } else {
         var left = Math.max(0, feverEndAt - performance.now());
         feverFill.style.width = (Math.min(1, left / FEVER_MS) * 100) + '%';
-        feverTxt.textContent = 'FEVER TIME! ' + (left / 1000).toFixed(1);
+        feverTxt.textContent = 'FEVER ×2';
       }
     } else {
       feverBar.classList.remove('active');
       feverFill.style.width = feverGauge + '%';
-      feverTxt.textContent = 'FEVER ' + Math.round(feverGauge) + '%';
+      feverTxt.textContent = '';
     }
   }
 
@@ -1385,7 +1425,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     renderGoals();
     showOv(null);
     quitBtn.hidden = false;
-    tipEl.innerHTML = level.tip ? level.tip : '6개 이상 이으면 <b>미러볼</b>, 10개 이상이면 <b>무지개</b>!';
+    tipEl.innerHTML = '';
     running = true;
     buildSlots();
     rebuildBoard(true);
@@ -1400,7 +1440,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     goalsEl.hidden = true;
     showOv(null);
     quitBtn.hidden = false;
-    tipEl.innerHTML = '60초 동안 최대한 많이! 게이지를 채우면 <b>FEVER</b>.';
+    tipEl.innerHTML = '';
     running = true;
     roundEndAt = performance.now() + ROUND_MS;
     buildSlots();
@@ -1451,7 +1491,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
         '<div class="lvtag">STAGE ' + (i + 1) + '</div>' +
         '<div class="stars">' + starsHtml(st) + '</div>' +
         '<div class="finalScore" id="finalScore">0</div>' +
-        '<div class="detail"><span class="ln">남은 움직임 ' + left + '번 보너스 <b>+' + fmt(bonus) + '</b></span><span class="ln">' + ico('coin') + '<b>+' + coins + '</b></span></div>' +
+        '<div class="detail"><span class="ln">' + ico('bolt') + '<b>+' + fmt(bonus) + '</b></span><span class="ln">' + ico('coin') + '<b>+' + coins + '</b></span></div>' +
         '<div class="btns">' + (hasNext ? pb('다음 스테이지', 'intro:' + (i + 1), 'green') : pb('옷장 가기', 'closet', 'blue')) +
         '<div class="row">' + pb('다시', 'intro:' + i, 'sm') + pb('목록', 'map', 'sm') + '</div></div>';
       countUp($('finalScore'), score, 900);
@@ -1474,7 +1514,6 @@ body.urgent #board::before{border-image-source:var(--frameR)}
         '<div class="lvtag">STAGE ' + (i + 1) + '</div>' +
         '<div class="detail">' + miss.map(function (m) { return '<span class="ln">' + m + '</span>'; }).join('') + '</div>' +
         '<div class="finalLab">SCORE</div><div class="finalScore">' + fmt(score) + '</div>' +
-        '<p class="sub">긴 줄을 만들면 미러볼이 생겨요!</p>' +
         '<div class="btns">' + pb('다시 도전', 'start:' + i, 'green') + '<div class="row">' + pb('목록', 'map', 'sm') + '</div></div>';
       sndOver();
     }
@@ -1506,7 +1545,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
   function showOv(id) {
     for (var i = 0; i < OVS.length; i++) $(OVS[i]).hidden = OVS[i] !== id;
   }
-  function homeTip() { tipEl.innerHTML = '6개 이상 이으면 <b>미러볼</b>, 10개 이상이면 <b>무지개</b>!'; }
+  function homeTip() { tipEl.innerHTML = ''; }
   function goHome() {
     stopPlay();
     mode = 'home';
@@ -1539,7 +1578,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     var path = '';
     for (var p = 1; p < pts.length; p++) {
       var a0 = pts[p - 1], a1 = pts[p], on = a1[2];
-      path += '<line x1="' + a0[0] + '%" y1="' + ((a0[1] + 0.5) / R * 100 - 6 / R) + '%" x2="' + a1[0] + '%" y2="' + ((a1[1] + 0.5) / R * 100 - 6 / R) + '%" stroke="' + (on ? '#ffd166' : '#3b2266') + '" stroke-width="6" stroke-dasharray="6 6" shape-rendering="crispEdges"/>';
+      path += '<line x1="' + a0[0] + '%" y1="' + ((a0[1] + 0.5) / R * 100 - 6 / R) + '%" x2="' + a1[0] + '%" y2="' + ((a1[1] + 0.5) / R * 100 - 6 / R) + '%" stroke="' + (on ? '#d9961a' : '#d3b583') + '" stroke-width="6" stroke-dasharray="6 6" shape-rendering="crispEdges"/>';
     }
     g.innerHTML = '<svg aria-hidden="true">' + path + '</svg><div class="grid">' + h + '</div>';
     $('totst').innerHTML = ico('star') + totalStars() + ' / ' + LEVELS.length * 3;
@@ -1556,7 +1595,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     $('introCard').innerHTML =
       '<div class="ribbon"><span>STAGE ' + (i + 1) + '</span></div>' +
       '<ul class="glist">' + gl + '</ul>' +
-      '<div class="moves">' + ico('bolt') + '<b>' + lv.m + '</b>번 안에 깨기</div>' +
+      '<div class="moves">' + ico('bolt') + '<b>' + lv.m + '</b>번</div>' +
       (lv.tip ? '<div class="tipline">' + lv.tip + '</div>' : '') +
       '<div class="btns">' + pb('시작!', 'start:' + i, 'green') + '<div class="row">' + pb('목록', 'map', 'sm') + '</div></div>';
     showOv('introOv');
@@ -1674,7 +1713,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
   /* ----- 개구리: 머리 크고 몸 작은 꼬마 청개구리 ----- */
   var FG = ['#1e7a45', '#3dbd5e', '#7fe07c', '#c8f8a4'];
   var FB = ['#d9d98f', '#f6f5c6', '#fffde6', '#ffffff'];
-  var OUTC = '#1b0f2e', EX = 8, EY = -33;
+  var OUTC = '#1f1216', EX = 8, EY = -33;
   var HEART = ['.##...##.', '####.####', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'];
   var STAR = ['....#....', '....#....', '...###...', '#########', '.#######.', '..#####..', '..##.##..', '.##...##.', '.#.....#.'];
   function md(a, n) { return ((a % n) + n) % n; }
@@ -1798,8 +1837,8 @@ body.urgent #board::before{border-image-source:var(--frameR)}
   var SPX = 3, SW = 0, SH = 0, stageImg = null, stageBg = null, starPts = [];
   var frogKey = '', frogSprite = null, frogTop = -40, frogCX = 0, frogCY = 0;
   var notes = [], noteBi = null;
-  var BGR = ['#0c0520', '#140830', '#1d0c40', '#281251', '#331862'];
-  var FLOOR_LIT = ['#ff3ea5', '#22e5ff', '#ffd166', '#a45bff', '#6dff4a'];
+  var BGR = ['#08110f', '#0c1916', '#11221e', '#162c27', '#1c3630'];
+  var FLOOR_LIT = ['#ff7a3d', '#4fe0c8', '#ffc93c', '#ff5d73', '#9be564'];
   var NOTE_GLYPH = [
     ['..#..', '..##.', '..#.#', '..#..', '###..', '###..'],
     ['.####', '.#..#', '.#..#', '##.##', '##.##']
@@ -1914,10 +1953,10 @@ body.urgent #board::before{border-image-source:var(--frameR)}
   function drawSpeaker(d, x0, fy, ph, bi, k, w) {
     var h = Math.round(w * 1.55), y0 = fy - h, x, y;
     for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
-      var c = '#1c1236';
-      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) c = '#05020c';
-      else if (x === 1 || y === 1) c = '#3a2a62';
-      else if (x === w - 2 || y === h - 2) c = '#120a22';
+      var c = '#241812';
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) c = '#060403';
+      else if (x === 1 || y === 1) c = '#4a3424';
+      else if (x === w - 2 || y === h - 2) c = '#140c08';
       px(d, x0 + x, y0 + y, c);
     }
     var hit = ph < 0.15 ? 0.8 : 0;
@@ -1925,13 +1964,13 @@ body.urgent #board::before{border-image-source:var(--frameR)}
       for (y = -6; y <= 6; y++) for (x = -6; x <= 6; x++) {
         var r2 = ((x + 0.5) * (x + 0.5) + (y + 0.5) * (y + 0.5)) / (u[2] * u[2]);
         if (r2 > 1) continue;
-        var c = r2 > 0.7 ? '#05020c' : r2 < 0.12 ? '#8a7cc0' : (x + y < -1 ? '#4a3d7a' : '#2d2450');
+        var c = r2 > 0.7 ? '#060403' : r2 < 0.12 ? '#c9b28a' : (x + y < -1 ? '#5a4a3a' : '#3a2e24');
         px(d, x0 + Math.floor(u[0]) + x, y0 + Math.floor(u[1]) + y, c);
       }
     });
     // 레벨 미터
     var n = Math.round((1 - ph) * (w - 4) * (0.6 + 0.4 * md(bi + k, 2)));
-    for (x = 0; x < w - 4; x++) px(d, x0 + 2 + x, y0 + h - 3, x < n ? (x < 4 ? '#6dff4a' : x < 7 ? '#ffd166' : '#ff3ea5') : '#120a22');
+    for (x = 0; x < w - 4; x++) px(d, x0 + 2 + x, y0 + h - 3, x < n ? (x < 4 ? '#9be564' : x < 7 ? '#ffc93c' : '#ff7a3d') : '#140c08');
     // 위 네온 줄
     var nc = FLOOR_LIT[md(bi + k * 2, 5)];
     for (x = 1; x < w - 1; x++) px(d, x0 + x, y0, nc);
@@ -1942,7 +1981,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     if (n < 6) return;
     for (var x = x0; x <= x1; x++) {
       var t = (x - x0) / n, y = 1 + Math.round(sag * 4 * t * (1 - t));
-      px(d, x, y, '#4a3a6a');
+      px(d, x, y, '#3e3226');
       var k = x - x0;
       if (k % 7 !== 3) continue;
       var b = Math.floor(k / 7) + off, col = FLOOR_LIT[md(b, 5)], lit = md(b + bi, 3) === 0 || (ph < 0.12 && md(b, 2) === 0);
@@ -1963,18 +2002,18 @@ body.urgent #board::before{border-image-source:var(--frameR)}
       // 몸
       for (y = hy + 3; y < H; y++) {
         var hw = Math.min(5, 2 + (y - hy - 3));
-        for (x = -hw; x <= hw; x++) px(d, cx + x, y, y === hy + 3 || x === -hw ? '#2a1848' : '#080312');
+        for (x = -hw; x <= hw; x++) px(d, cx + x, y, y === hy + 3 || x === -hw ? '#1f302c' : '#0a0d0c');
       }
       // 머리
       for (y = -3; y <= 3; y++) for (x = -3; x <= 3; x++) {
         var r2 = ((x + 0.5) * (x + 0.5) + (y + 0.5) * (y + 0.5)) / 9;
         if (r2 > 1) continue;
-        px(d, cx + x, hy + y, r2 > 0.5 && x + y < -1 ? '#3b2463' : '#080312');
+        px(d, cx + x, hy + y, r2 > 0.5 && x + y < -1 ? '#2f4a44' : '#0a0d0c');
       }
       // 야광봉
       if (i % 3 === 1 || fever) {
         var sd = i % 2 ? 1 : -1, hx = cx + sd * 5, hyy = hy - 1, tilt = md(bi + i, 2) ? 1 : -1;
-        for (y = 0; y < 4; y++) px(d, cx + sd * (3 + y * 0.5), hy + 4 - y, '#080312');
+        for (y = 0; y < 4; y++) px(d, cx + sd * (3 + y * 0.5), hy + 4 - y, '#0a0d0c');
         var col = FLOOR_LIT[md(i + bi, 5)];
         glow(d, hx + tilt, hyy - 2, col, 0.25);
         for (y = 0; y < 5; y++) px(d, hx + Math.round(tilt * y * 0.4), hyy - y, y === 4 ? '#ffffff' : col);
@@ -1987,7 +2026,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
       if ((sn > 0) !== front) continue;
       var rx = ring ? 13 : 19, x = cx + Math.cos(ang) * rx, y = cy + ring * 14 + sn * (ring ? 2 : 4);
       if (j < 3) { px(d, x, y, '#ffffff'); px(d, x, y + 1, '#c8f8ff'); }
-      else pxMix(d, x, y, j < 6 ? '#22e5ff' : '#a45bff', 0.9 - j * 0.07);
+      else pxMix(d, x, y, j < 6 ? '#4fe0c8' : '#ff5d73', 0.9 - j * 0.07);
     }
   }
 
@@ -1999,14 +2038,14 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     // 반짝이는 별
     for (i = 0; i < starPts.length; i++) {
       var st = starPts[i], on = md(bi + st[2], 5);
-      if (on === 0) { px(d, st[0], st[1], '#ffffff'); if (ph < 0.4) { px(d, st[0] - 1, st[1], '#ffd166'); px(d, st[0] + 1, st[1], '#ffd166'); px(d, st[0], st[1] - 1, '#ffd166'); px(d, st[0], st[1] + 1, '#ffd166'); } }
-      else if (on === 2) px(d, st[0], st[1], '#8a6bc0');
+      if (on === 0) { px(d, st[0], st[1], '#ffffff'); if (ph < 0.4) { px(d, st[0] - 1, st[1], '#ffc93c'); px(d, st[0] + 1, st[1], '#ffc93c'); px(d, st[0], st[1] - 1, '#ffc93c'); px(d, st[0], st[1] + 1, '#ffc93c'); } }
+      else if (on === 2) px(d, st[0], st[1], '#5f8a80');
     }
     // 전구 줄
     drawLights(d, 0, bx - 9, 6, bi, ph, 0);
     drawLights(d, bx + 9, W - 1, 6, bi, ph, 2);
     // 조명 빔 (디더링)
-    var tm = now / 1000, beamCols = ['#ff3ea5', '#22e5ff', '#a45bff'];
+    var tm = now / 1000, beamCols = ['#ff7a3d', '#4fe0c8', '#ff5d73'];
     for (var bm = 0; bm < 3; bm++) {
       var baseX = bx + Math.sin(tm * (fever ? 2.2 : 0.6) + bm * 2.1) * W * 0.45, hwF = 6 + 2 * Math.sin(tm * 1.3 + bm);
       var col = beamCols[md(bm + bi, 3)], alpha = 0.2 + (ph < 0.15 ? 0.14 : 0) + (fever ? 0.08 : 0);
@@ -2018,10 +2057,10 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     // 댄스 플로어 (박자마다 칸 불빛이 바뀜)
     for (y = fy; y < H; y++) for (x = 0; x < W; x++) {
       var tile = Math.floor((x + (y - fy)) / 9), lit = md(tile + bi, 3) === 0;
-      var c = lit ? FLOOR_LIT[md(tile + bi, 5)] : ((tile & 1) ? '#24103e' : '#2c1450');
-      if ((x + (y - fy)) % 9 === 0) c = '#140a26';
-      else if (y === fy) c = lit ? '#ffffff' : '#4a2a78';
-      else if (lit && ph > 0.55 && bayer(x, y) < 0.5) c = '#2c1450';
+      var c = lit ? FLOOR_LIT[md(tile + bi, 5)] : ((tile & 1) ? '#2f1d12' : '#3b2517');
+      if ((x + (y - fy)) % 9 === 0) c = '#1a100a';
+      else if (y === fy) c = lit ? '#ffffff' : '#6b4528';
+      else if (lit && ph > 0.55 && bayer(x, y) < 0.5) c = '#3b2517';
       px(d, x, y, c);
     }
     // 스피커 + 떠오르는 음표
@@ -2041,7 +2080,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
       var g = NOTE_GLYPH[nt.g], nx = Math.round(nt.x + Math.sin(k * 6 + nt.dr) * 3), ny = Math.round(nt.y - k * 34);
       for (y = 0; y < g.length; y++) for (x = 0; x < g[y].length; x++) {
         if (g[y][x] !== '#' || bayer(nx + x, ny + y) > (1 - k) * 1.8) continue;
-        pxMix(d, nx + x + 1, ny + y + 1, '#0c0520', 0.6);
+        pxMix(d, nx + x + 1, ny + y + 1, '#08110f', 0.6);
         px(d, nx + x, ny + y, nt.col);
       }
     }
@@ -2055,7 +2094,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
       frogTop = top - fbb.oy;
     }
     var fb = frogSprite, cxF = bx + Math.round(pose.dx * dxMax / 10) + pose.lean, sh = pose.spin ? 6 : Math.max(5, 11 - (pose.jump >> 1));
-    for (x = -sh; x <= sh; x++) if (Math.abs(x) < sh - (x & 1)) pxMix(d, cxF + x, fy, '#0c0520', 0.6), pxMix(d, cxF + x, fy + 1, '#0c0520', 0.35);
+    for (x = -sh; x <= sh; x++) if (Math.abs(x) < sh - (x & 1)) pxMix(d, cxF + x, fy, '#08110f', 0.6), pxMix(d, cxF + x, fy + 1, '#08110f', 0.35);
     if (pose.spin) {
       var tcy = fy + frogTop + 2;
       spinTrail(d, cxF, tcy, bt, false);
@@ -2074,7 +2113,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     // 앞줄 관객
     if (wide) drawCrowd(d, W, H, bx, bt, bi, ph, fever);
     // 미러볼
-    for (y = 0; y < by - 6; y++) px(d, bx, y, '#8a90c0');
+    for (y = 0; y < by - 6; y++) px(d, bx, y, '#a0a8a0');
     var rot = Math.floor(tm * 5);
     for (y = -7; y <= 7; y++) for (x = -7; x <= 7; x++) {
       var r2 = (x * x + y * y) / 42.25;
@@ -2095,11 +2134,11 @@ body.urgent #board::before{border-image-source:var(--frameR)}
 
   /* ----- 블록: 픽셀 타일 + 색마다 다른 무늬 ----- */
   var BLOCK_RAMP = [
-    ['#4a0a2e', '#b0226f', '#ff3ea5', '#ff86c8', '#ffd2ea'],
-    ['#06304a', '#0d84b0', '#16d0f2', '#7cecff', '#d6fbff'],
-    ['#4a3005', '#c08a0c', '#ffcc2e', '#ffe57a', '#fff7d0'],
-    ['#0e3a10', '#2a9a24', '#5fe04a', '#a8ff8f', '#e6ffd9'],
-    ['#250c4d', '#6a2fc0', '#9a5bff', '#c79bff', '#efe4ff']
+    ['#4a120c', '#b8382a', '#f2604a', '#ff9a84', '#ffe0d6'],
+    ['#08333a', '#1a7f8f', '#2fb8c4', '#86e4e6', '#dcfafa'],
+    ['#4a3005', '#c4870e', '#f5b82a', '#ffdc7a', '#fff4cf'],
+    ['#143410', '#3d8a22', '#6cc23a', '#a8e67a', '#e8fbd8'],
+    ['#2a1238', '#6a3488', '#9a5ab8', '#c89ae0', '#f2e4fa']
   ];
   var ICONS = [
     ['.##.##.', '#######', '#######', '.#####.', '..###..', '...#...'],
@@ -2234,7 +2273,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
   var IC_ART = {
     coin: [['..####..', '.#hhyy#.', '#hyyyyd#', '#hyyyyd#', '#hyyyyd#', '#yyyydd#', '.#yddd#.', '..####..'], { '#': '#a86a00', h: '#fff3b0', y: '#ffcc2e', d: '#e09a10' }],
     star: [['....#....', '....h....', '...hh#...', 'hhhh###dd', '.#h####d.', '..#####..', '..##.dd..', '.##...dd.', '.#.....d.'], { '#': '#ffcc2e', h: '#fff7c8', d: '#e09a10' }],
-    starE: [['....#....', '...###...', '...###...', '#########', '.#######.', '..#####..', '..##.##..', '.##...##.', '.#.....#.'], { '#': '#3b2266' }],
+    starE: [['....#....', '...###...', '...###...', '#########', '.#######.', '..#####..', '..##.##..', '.##...##.', '.#.....#.'], { '#': '#cfae74' }],
     trophy: [['#########', '#hyyyyyd#', '.#yyyyd#.', '.#yyyyd#.', '..#yyd#..', '...#d#...', '....#....', '..#####..', '.#yyyyd#.'], { '#': '#c08a0c', h: '#fff7c8', y: '#ffcc2e', d: '#e09a10' }],
     gem: [['.#######.', '#hhwccccd', '.#hcccd#.', '..#ccd#..', '...#cd...', '....#....'], { '#': '#0d84b0', h: '#d6fbff', w: '#ffffff', c: '#22d0f2', d: '#0d84b0' }],
     bolt: [['...####', '..####.', '.####..', '#######', '..####.', '.###...', '.##....', '#......'], { '#': '#ffcc2e' }],
@@ -2246,7 +2285,7 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     lock: [['..####..', '.#....#.', '.#....#.', 'yyyyyyyy', 'yhyyyyyd', 'yyy..yyd', 'yyyy.yyd', 'yyyyyydd'], { '#': '#c9c2e6', y: '#ffcc2e', h: '#fff7c8', d: '#e09a10' }],
     back: [['...#.....', '..##.....', '.#######.', '#########', '.#######.', '..##.....', '...#.....'], { '#': '#ffffff' }],
     tstar: [['..#..', '.###.', '#####', '.###.', '.#.#.'], { '#': '#ffcc2e' }],
-    tstarE: [['..#..', '.###.', '#####', '.###.', '.#.#.'], { '#': '#3b2266' }]
+    tstarE: [['..#..', '.###.', '#####', '.###.', '.#.#.'], { '#': '#cfae74' }]
   };
   function icon(name) {
     if (ICONS_UI[name]) return ICONS_UI[name];
@@ -2264,43 +2303,43 @@ body.urgent #board::before{border-image-source:var(--frameR)}
     return bufToURL(b, 0, 0, 16, 16);
   }
   var BTN_R = {
-    green: ['#16602a', '#2fae45', '#5fe06a', '#b4ffa0'],
-    pink: ['#7a0a48', '#d8248a', '#ff5cb6', '#ffc2e4'],
-    blue: ['#0b3a6e', '#1f7fd8', '#4cb4ff', '#c4ebff'],
-    gold: ['#8a5a00', '#e0a412', '#ffd23a', '#fff3b0'],
-    purple: ['#24123f', '#4a2a80', '#6d46ad', '#a688e0']
+    green: ['#0e4f47', '#1f8f80', '#38bfa8', '#b6f0e2'],
+    pink: ['#7a2508', '#d9581b', '#ff8a3d', '#ffd2ae'],
+    blue: ['#7a4c00', '#d9961a', '#ffc23c', '#fff0b8'],
+    gold: ['#7a4c00', '#d9961a', '#ffc23c', '#fff0b8'],
+    purple: ['#2a1a12', '#5a3a26', '#7a5236', '#b08460']
   };
   var DISC = {};
   function initUI() {
     if (uiReady) return;
     uiReady = true;
     var st = document.documentElement.style, k;
-    st.setProperty('--pnl', 'url(' + panelURL([OUTC, '#24123f', '#3b2266', '#5a3a99', '#8f6ad0']) + ')');
-    st.setProperty('--well', 'url(' + panelURL([OUTC, '#4a2f80', '#170b2e', '#0f071f', '#09040f']) + ')');
-    st.setProperty('--wellG', 'url(' + panelURL([OUTC, '#2fae45', '#173a1e', '#0f2a14', '#0a1c0d']) + ')');
+    st.setProperty('--pnl', 'url(' + panelURL([OUTC, '#d3b583', '#f3e2bd', '#fbefd6', '#fff8ea']) + ')');
+    st.setProperty('--well', 'url(' + panelURL([OUTC, '#f0dcb2', '#e3c893', '#cfae74', '#b8955c']) + ')');
+    st.setProperty('--wellG', 'url(' + panelURL([OUTC, '#bfe8d8', '#a9dcc6', '#86c4ab', '#6aa88f']) + ')');
+    st.setProperty('--pnlD', 'url(' + panelURL([OUTC, '#2a1a12', '#3d271a', '#553826', '#6e4a32']) + ')');
     for (k in BTN_R) {
       st.setProperty('--b-' + k, 'url(' + buttonURL(BTN_R[k], false) + ')');
       st.setProperty('--b-' + k + '-d', 'url(' + buttonURL(BTN_R[k], true) + ')');
     }
-    st.setProperty('--frame', 'url(' + frameURL([OUTC, '#ff9ed6', '#ff3ea5', '#a0105c', '#ffffff']) + ')');
-    st.setProperty('--frameF', 'url(' + frameURL([OUTC, '#fff3b0', '#ffd166', '#c08a0c', '#ffffff']) + ')');
-    st.setProperty('--frameR', 'url(' + frameURL([OUTC, '#ff9a9a', '#ff3b4a', '#8a0a18', '#ffffff']) + ')');
-    st.setProperty('--frameD', 'url(' + frameURL([OUTC, '#8f6ad0', '#5a3a99', '#2a1650', '#ffd166']) + ')');
-    st.setProperty('--rib', 'url(' + ribbonURL(['#a0105c', '#ff3ea5', '#ff9ed6']) + ')');
-    st.setProperty('--ribG', 'url(' + ribbonURL(['#a86a00', '#f0b419', '#fff0a0']) + ')');
-    st.setProperty('--ribB', 'url(' + ribbonURL(['#2a3a7a', '#5a6ab8', '#a9b6f0']) + ')');
+    st.setProperty('--frame', 'url(' + frameURL([OUTC, '#fbefd6', '#d9b27a', '#8a6236', '#fff8ea']) + ')');
+    st.setProperty('--frameF', 'url(' + frameURL([OUTC, '#fff0b8', '#ffc23c', '#a86a00', '#ffffff']) + ')');
+    st.setProperty('--frameR', 'url(' + frameURL([OUTC, '#ffc2a8', '#e5482a', '#7a1a08', '#ffffff']) + ')');
+    st.setProperty('--frameD', 'url(' + frameURL([OUTC, '#8a6236', '#5a3a26', '#2a1a12', '#ffc23c']) + ')');
+    st.setProperty('--rib', 'url(' + ribbonURL(['#9a3a0c', '#e86a24', '#ffb07a']) + ')');
+    st.setProperty('--ribG', 'url(' + ribbonURL(['#8a5a00', '#e0a412', '#ffe08a']) + ')');
+    st.setProperty('--ribB', 'url(' + ribbonURL(['#2a4a44', '#4f7a70', '#a8cfc4']) + ')');
     // 바탕 타일: 어두운 디스코 바닥 + 작은 별
     st.setProperty('--bgtile', tileURL(32, 32, function (x, y) {
-      var t = ((x >> 3) + (y >> 3)) & 1, c = t ? '#150a2c' : '#110824';
-      if ((x & 7) === 0 || (y & 7) === 0) c = '#0d061c';
-      if ((x === 20 && y === 11) || (x === 5 && y === 27)) c = '#5a3a99';
-      if ((x === 19 || x === 21) && y === 11 || (y === 10 || y === 12) && x === 20) c = '#2a1650';
+      var t = ((x >> 3) + (y >> 3)) & 1, c = t ? '#2a1a14' : '#24160f';
+      if ((x & 7) === 0 || (y & 7) === 0) c = '#1c110b';
+      if ((x === 20 && y === 11) || (x === 5 && y === 27)) c = '#6e4a32';
       return c;
     }));
-    st.setProperty('--boardtile', tileURL(8, 8, function (x, y) { return ((x >> 2) + (y >> 2)) & 1 ? '#1d1038' : '#180c30'; }));
+    st.setProperty('--boardtile', tileURL(8, 8, function (x, y) { return ((x >> 2) + (y >> 2)) & 1 ? '#2e1d15' : '#281810'; }));
     DISC.done = discURL(['#a86a00', '#f0b419', '#ffd84a', '#fff7c8']);
-    DISC.next = discURL(['#16602a', '#2fae45', '#5fe06a', '#b4ffa0']);
-    DISC.lock = discURL(['#1d1238', '#3b2c5e', '#4d3d75', '#6a5a94']);
+    DISC.next = discURL(['#0e4f47', '#1f8f80', '#38bfa8', '#b6f0e2']);
+    DISC.lock = discURL(['#8a7454', '#b89c74', '#cdb38a', '#e3cfa8']);
   }
   // 숫자 올라가기
   function countUp(el, to, ms) {
